@@ -7,10 +7,10 @@ dashboard:
     latitude: 51.5955
     longitude: -0.2502
 
-  effects: fireworks
+  effects: auto
 
   departures:
-    source: mock          # mock for fake trains. Set to tfl for real ones
+    source: tfl          # mock for fake trains. Set to tfl for real ones
     station-id: 940GZZLUCND   # Colindale
     #To change Tube station, update both station-id and station-name.
     #You can find IDs at https://api.tfl.gov.uk/StopPoint/Search/<name>?modes=tube.

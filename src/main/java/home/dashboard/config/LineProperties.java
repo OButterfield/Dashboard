@@ -1,9 +1,7 @@
-package home.dashboard.lines;
-
-import java.util.List;
+package home.dashboard.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import java.util.List;
 
-/** Bound from dashboard.lines in config/application.yml */
 @ConfigurationProperties("dashboard.lines")
 public record LineProperties(List<String> show) {}

@@ -1,19 +1,16 @@
-package home.dashboard.departures;
+package home.dashboard.service;
 
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import org.springframework.stereotype.Service;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import home.dashboard.model.Departure;
+import home.dashboard.util.London;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Service;
-
-/** Fake trains for checking the layout. Enable with source: mock */
 @Service
 @ConditionalOnProperty(name = "dashboard.departures.source", havingValue = "mock")
 public class MockDepartureSource implements DepartureSource {
-
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     @Override
     public String title() {
@@ -31,14 +28,10 @@ public class MockDepartureSource implements DepartureSource {
 
     @Override
     public String updated() {
-        return now().format(TIME);
+        return London.clock(Instant.now());
     }
 
     private static Departure in(int minutes, String destination) {
-        return new Departure(now().plusMinutes(minutes).format(TIME), destination);
-    }
-
-    private static LocalTime now() {
-        return LocalTime.now(ZoneId.of("Europe/London"));
+        return new Departure(London.clock(Instant.now().plus(Duration.ofMinutes(minutes))), destination);
     }
 }

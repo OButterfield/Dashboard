@@ -1,4 +1,4 @@
-package home.dashboard.weather;
+package home.dashboard.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,9 +8,7 @@ import java.util.stream.Collectors;
 /** SVG positions for the next few hours, worked out here so the tablet doesn't have to. */
 public record HourlyChart(List<Hour> hours, String points) {
 
-    public record Hour(String label, long temp, int rain, int x, long y, long bar) {}
-
-    static HourlyChart from(List<String> times, List<Double> temps, List<Integer> rain) {
+    public static HourlyChart from(List<String> times, List<Double> temps, List<Integer> rain) {
         double min = Collections.min(temps);
         double range = Math.max(Collections.max(temps) - min, 4); // stops tiny changes looking dramatic
         var hours = new ArrayList<Hour>();
