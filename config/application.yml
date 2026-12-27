@@ -1,0 +1,41 @@
+server:
+  port: 18743
+
+dashboard:
+  weather:
+    name: Colindale
+    latitude: 51.5955
+    longitude: -0.2502
+
+  departures:
+    source: mock          # mock for fake trains. Set to tfl for real ones
+    station-id: 940GZZLUCND   # Colindale
+    #To change Tube station, update both station-id and station-name.
+    #You can find IDs at https://api.tfl.gov.uk/StopPoint/Search/<name>?modes=tube.
+    station-name: Colindale
+    direction: Southbound
+    count: 4
+
+  lines:
+    # Delete or comment out any line you don't want to see
+    show:
+      - bakerloo
+      - central
+      - circle
+      - district
+      - hammersmith-city
+      - jubilee
+      - metropolitan
+      - northern
+      - piccadilly
+      - victoria
+      - waterloo-city
+      - elizabeth
+      - dlr
+      - liberty
+      - lioness
+      - mildmay
+      - suffragette
+      - weaver
+      - windrush
+      - tram

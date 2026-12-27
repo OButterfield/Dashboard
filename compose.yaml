@@ -1,0 +1,13 @@
+services:
+  dashboard:
+    build: .
+    container_name: dashboard
+    restart: unless-stopped
+    ports:
+      - "18743:18743"
+    volumes:
+      - ./config:/app/config:ro
+    environment:
+      TZ: Europe/London
+    mem_limit: 512m
+    cpus: 1.0

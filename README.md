@@ -1,2 +1,3 @@
 # Dashboard
-A dashboard project combining tfl data, National Rail feed, and weather data to create a tablet optimised display
+
+Weather data by Open-Meteo.com (CC BY 4.0). Travel data by TfL.
