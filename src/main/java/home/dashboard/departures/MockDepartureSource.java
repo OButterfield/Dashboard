@@ -16,6 +16,11 @@ public class MockDepartureSource implements DepartureSource {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     @Override
+    public String title() {
+        return "Test trains";
+    }
+
+    @Override
     public List<Departure> next() {
         return List.of(
                 in(3, "Morden via Bank"),

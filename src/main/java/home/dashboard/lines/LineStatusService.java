@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -22,30 +23,35 @@ public class LineStatusService {
 
     private static final Logger log = LoggerFactory.getLogger(LineStatusService.class);
     private static final String URL =
-            "https://api.tfl.gov.uk/Line/Mode/tube,elizabeth-line,dlr,overground,tram/Status";
+            "https://api.tfl.gov.uk/Line/Mode/tube,elizabeth-line,dlr,overground,tram,national-rail/Status";
 
     private final LineProperties config;
     private final RestClient client;
+    private final RetryTemplate retry;
     private final AtomicReference<Status> latest = new AtomicReference<>();
 
-    public LineStatusService(LineProperties config, RestClient client) {
+    public LineStatusService(LineProperties config, RestClient client, RetryTemplate retry) {
+        this.retry = retry;
         this.config = config;
         this.client = client;
     }
 
-    @Scheduled(fixedRateString = "PT5M")
+    @Scheduled(fixedRateString = "PT1M")
     public void refresh() {
+        var last = latest.get();
+        if (last != null && last.fetched().isAfter(Instant.now().minus(Duration.ofSeconds(270)))) return;
         try {
-            var lines = client.get().uri(URL).retrieve().body(Line[].class);
+            var lines = retry.invoke(() -> client.get().uri(URL).retrieve().body(Line[].class));
             var grouped = new LinkedHashMap<String, List<String>>();
             boolean anyGood = false;
             for (var line : lines) {
                 if (!config.show().contains(line.id())) continue;
                 if (line.lineStatuses() == null || line.lineStatuses().isEmpty()) {
-                    throw new IllegalStateException("No status for " + line.id());
+                    log.warn("TfL returned no status for {}", line.id());
+                    grouped.computeIfAbsent("No data", k -> new ArrayList<>()).add(line.name());
+                    continue;
                 }
-                anyGood |= line.lineStatuses().stream()
-                        .allMatch(LineStatus::isGood);
+                anyGood |= line.lineStatuses().stream().allMatch(LineStatus::isGood);
                 line.lineStatuses().stream()
                         // 10 is good service, 18 is no issues
                         .filter(s -> !s.isGood())
@@ -58,7 +64,7 @@ public class LineStatusService {
                     .toList();
             latest.set(new Status(Instant.now(), problems, anyGood));
         } catch (Exception e) {
-            log.warn("Line status refresh failed: {}", e.toString());
+            log.warn("Line status refresh failed", e);
         }
     }
 

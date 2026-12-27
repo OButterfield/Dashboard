@@ -7,11 +7,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -27,9 +29,11 @@ public class TflDepartureSource implements DepartureSource {
 
     private final DepartureProperties config;
     private final RestClient client;
+    private final RetryTemplate retry;
     private final AtomicReference<Snapshot> latest = new AtomicReference<>();
 
-    public TflDepartureSource(DepartureProperties config, RestClient client) {
+    public TflDepartureSource(DepartureProperties config, RestClient client, RetryTemplate retry) {
+        this.retry = retry;
         this.config = config;
         this.client = client;
     }
@@ -37,18 +41,23 @@ public class TflDepartureSource implements DepartureSource {
     @Scheduled(fixedRateString = "PT30S")
     public void refresh() {
         try {
-            var arrivals = client.get()
+            var arrivals = retry.invoke(() -> client.get()
                     .uri("https://api.tfl.gov.uk/StopPoint/{id}/Arrivals", config.stationId())
                     .retrieve()
-                    .body(Arrival[].class);
+                    .body(Arrival[].class));
             latest.set(new Snapshot(Instant.now(), Arrays.stream(arrivals)
                     .filter(a -> a.expectedArrival() != null)
                     .filter(a -> a.platformName() != null && a.platformName().startsWith(config.direction()))
                     .sorted(Comparator.comparing(Arrival::expectedArrival))
                     .toList()));
         } catch (Exception e) {
-            log.warn("Departure refresh failed: {}", e.toString());
+            log.warn("Departure refresh failed", e);
         }
+    }
+
+    @Override
+    public String title() {
+        return config.stationName() + ", " + config.direction().toLowerCase(Locale.UK);
     }
 
     @Override
