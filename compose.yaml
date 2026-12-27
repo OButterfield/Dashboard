@@ -5,6 +5,8 @@ services:
     restart: unless-stopped
     ports:
       - "18743:18743"
+    dns:
+      - 192.168.1.66
     volumes:
       - ./config:/app/config:ro
     environment:
